@@ -22,7 +22,7 @@ Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk`
 
 | Cible | Outil |
 | --- | --- |
-| Sans TV | [webOS TV Simulator](https://webostv.developer.lge.com/develop/tools/simulator-introduction) ou émulateur (VirtualBox) |
+| Sans TV | [webOS TV Simulator](https://webostv.developer.lge.com/develop/tools/simulator-introduction) : lancer le dossier de l'appli (artefact `movix-webos-app`), pas le `.ipk` |
 | TV LG | Appli *Developer Mode*, puis `ares-setup-device` et `ares-install` ; ou Homebrew Channel |
 
 ## Fonctionnement

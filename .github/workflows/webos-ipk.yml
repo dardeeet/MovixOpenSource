@@ -70,3 +70,12 @@ jobs:
           name: movix-webos-ipk
           path: webos/build/*.ipk
           if-no-files-found: error
+
+      # Dossier de l'appli non empaqueté : c'est ce que lance le webOS TV
+      # Simulator (il n'installe pas de .ipk).
+      - name: Upload app folder (simulator)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: movix-webos-app
+          path: webos/build/app/
+          if-no-files-found: error
