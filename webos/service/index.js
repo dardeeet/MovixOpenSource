@@ -16,6 +16,11 @@
 var http = require('http');
 var https = require('https');
 var urlLib = require('url');
+var dns = require('dns');
+var net = require('net');
+
+/* url.parse reste utilisé : le Node des TV webOS anciennes n'a pas l'API URL. */
+process.noDeprecation = true;
 
 var PORT = 52781;
 var MAX_REDIRECTS = 5;
@@ -23,6 +28,92 @@ var BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (
 
 function log(line) {
   console.log('[movix-service] ' + line);
+}
+
+/*
+ * DNS sécurisé (DNS-over-HTTPS, Cloudflare puis Google, joints par leur IP).
+ * Les FAI bloquent les domaines Movix au niveau DNS : le DNS du système ne
+ * les trouve pas, alors qu'un navigateur en DNS sécurisé (Brave, Chrome) y
+ * arrive. Repli sur le DNS du système si les deux échouent.
+ */
+var DOH_SERVERS = [
+  { ip: '1.1.1.1', path: '/dns-query?type=A&name=' },
+  { ip: '8.8.8.8', path: '/resolve?type=A&name=' }
+];
+var dnsCache = {};
+
+function dohResolve(hostname, index, callback) {
+  if (index >= DOH_SERVERS.length) {
+    callback(null);
+    return;
+  }
+  var server = DOH_SERVERS[index];
+  var done = false;
+  function next(address) {
+    if (done) return;
+    done = true;
+    if (address) callback(address);
+    else dohResolve(hostname, index + 1, callback);
+  }
+  var request = https.request({
+    hostname: server.ip,
+    path: server.path + encodeURIComponent(hostname),
+    method: 'GET',
+    headers: { 'Accept': 'application/dns-json' }
+  }, function (res) {
+    var chunks = [];
+    res.on('data', function (chunk) { chunks.push(chunk); });
+    res.on('end', function () {
+      var address = null;
+      try {
+        var answers = JSON.parse(Buffer.concat(chunks).toString('utf8')).Answer || [];
+        for (var i = 0; i < answers.length; i += 1) {
+          if (answers[i].type === 1 && net.isIPv4(answers[i].data)) {
+            address = answers[i].data;
+            break;
+          }
+        }
+      } catch (error) {
+        address = null;
+      }
+      next(address);
+    });
+    res.on('error', function () { next(null); });
+  });
+  request.setTimeout(4000, function () { request.abort(); next(null); });
+  request.on('error', function () { next(null); });
+  request.end();
+}
+
+/* Option `lookup` de http(s).request : signature de dns.lookup, y compris
+   la forme `all: true` des Node récents. */
+function secureLookup(hostname, options, callback) {
+  if (typeof options === 'function') {
+    callback = options;
+    options = {};
+  }
+  var all = !!(options && typeof options === 'object' && options.all);
+  function reply(address) {
+    if (all) callback(null, [{ address: address, family: 4 }]);
+    else callback(null, address, 4);
+  }
+  if (net.isIP(hostname)) {
+    reply(hostname);
+    return;
+  }
+  var cached = dnsCache[hostname];
+  if (cached && cached.expires > Date.now()) {
+    reply(cached.address);
+    return;
+  }
+  dohResolve(hostname, 0, function (address) {
+    if (address) {
+      dnsCache[hostname] = { address: address, expires: Date.now() + 10 * 60 * 1000 };
+      reply(address);
+      return;
+    }
+    dns.lookup(hostname, options, callback);
+  });
 }
 
 /*
@@ -54,6 +145,7 @@ function getText(target, timeoutMs, callback) {
     port: parsed.port,
     path: parsed.path,
     method: 'GET',
+    lookup: secureLookup,
     headers: { 'User-Agent': BROWSER_UA, 'Accept': '*/*', 'Cache-Control': 'no-cache' }
   }, function (res) {
     if (res.statusCode < 200 || res.statusCode >= 300) {
@@ -80,12 +172,19 @@ function answers(host, callback) {
     done = true;
     callback(ok);
   }
-  var request = https.request({ hostname: host, path: '/', method: 'HEAD', headers: { 'User-Agent': BROWSER_UA } }, function (res) {
+  var request = https.request({ hostname: host, path: '/', method: 'HEAD', lookup: secureLookup, headers: { 'User-Agent': BROWSER_UA } }, function (res) {
     res.resume();
     finish(true);
   });
-  request.setTimeout(5000, function () { request.abort(); finish(false); });
-  request.on('error', function () { finish(false); });
+  request.setTimeout(6000, function () {
+    log(host + ' : délai dépassé');
+    request.abort();
+    finish(false);
+  });
+  request.on('error', function (error) {
+    log(host + ' : ' + (error && (error.code || error.message)));
+    finish(false);
+  });
   request.end();
 }
 
@@ -247,6 +346,30 @@ function sendJson(res, status, body) {
    le navigateur (Origin, Referer, Sec-Fetch…), plus ceux du paramètre h. */
 var DROPPED = /^(host|origin|referer|connection|content-length|accept-encoding|sec-|x-movix-|cookie)/i;
 
+/*
+ * Playlist HLS relayée : ses URL relatives visent désormais le relais, on
+ * les rend absolues ; celles des domaines Movix repassent par le relais
+ * (DNS bloqué côté TV), les autres CDN restent directs.
+ */
+function relayUrl(absolute) {
+  var host = (urlLib.parse(absolute).hostname || '').toLowerCase();
+  return isAllowedHost(host) ? 'http://127.0.0.1:' + PORT + '/fetch?url=' + encodeURIComponent(absolute) : absolute;
+}
+
+function rewritePlaylist(text, base) {
+  if (text.indexOf('#EXTM3U') < 0) return text;
+  return text.split(/\r?\n/).map(function (line) {
+    var trimmed = line.trim();
+    if (!trimmed) return line;
+    if (trimmed.charAt(0) === '#') {
+      return line.replace(/URI="([^"]+)"/g, function (match, uri) {
+        return 'URI="' + relayUrl(urlLib.resolve(base, uri)) + '"';
+      });
+    }
+    return relayUrl(urlLib.resolve(base, trimmed));
+  }).join('\n');
+}
+
 function forward(target, method, headers, body, res, redirects, onNetworkError) {
   var parsed = urlLib.parse(target);
   if (!parsed.hostname || !isAllowedHost(parsed.hostname)) {
@@ -260,6 +383,7 @@ function forward(target, method, headers, body, res, redirects, onNetworkError) 
     port: parsed.port,
     path: parsed.path,
     method: method,
+    lookup: secureLookup,
     headers: headers
   }, function (upstream) {
     var status = upstream.statusCode || 502;
@@ -271,11 +395,26 @@ function forward(target, method, headers, body, res, redirects, onNetworkError) 
     }
     log(status + ' ' + method + ' ' + target);
     var out = {};
-    ['content-type', 'cache-control', 'etag', 'last-modified', 'content-encoding'].forEach(function (name) {
+    var type = String(upstream.headers['content-type'] || '');
+    var playlist = /mpegurl/i.test(type) || /\.m3u8?$/i.test(parsed.pathname || '');
+    var copied = ['content-type', 'cache-control', 'etag', 'last-modified', 'content-encoding'];
+    if (!playlist) copied = copied.concat(['content-length', 'content-range', 'accept-ranges']);
+    copied.forEach(function (name) {
       if (upstream.headers[name]) out[name] = upstream.headers[name];
     });
-    res.writeHead(status, corsHeaders(out));
-    upstream.pipe(res);
+    if (!playlist) {
+      res.writeHead(status, corsHeaders(out));
+      upstream.pipe(res);
+      return;
+    }
+    var chunks = [];
+    upstream.on('data', function (chunk) { chunks.push(chunk); });
+    upstream.on('end', function () {
+      delete out['content-encoding'];
+      res.writeHead(status, corsHeaders(out));
+      res.end(rewritePlaylist(Buffer.concat(chunks).toString('utf8'), target));
+    });
+    upstream.on('error', function () { res.end(); });
   });
   request.setTimeout(40000, function () {
     request.abort();

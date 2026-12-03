@@ -37,17 +37,21 @@ const RELAY_SERVICE = 'com.movix.tv.service';
 let relayUp = false;
 
 /**
- * La Main API répond 404 à toute requête dont l'Origin n'est pas un domaine
- * Movix (API/Mainapi/middleware/security.js), et une page file:// envoie
- * toujours le sien. Ces requêtes passent donc par le service, qui les relaie
- * sans Origin. Les relais vidéo (proxiesembed, URLs signées) restent directs.
+ * Passent par le service tous les hôtes Movix :
+ * - la Main API répond 404 à toute requête dont l'Origin n'est pas un
+ *   domaine Movix (API/Mainapi/middleware/security.js), et une page file://
+ *   envoie toujours le sien ; le service relaie sans Origin ;
+ * - les FAI bloquent ces domaines par DNS ; le service résout en DNS sécurisé
+ *   et suit le domaine actuel (relais vidéo proxiesembed compris).
+ * Mêmes hôtes que `isAllowedHost` de webos/service/index.js.
  */
+const MOVIX_HOST = /(^|\.)movix\.[a-z]+$|(^|\.)(nakios\.site|cinezo\.(site|online)|filmib\.cc|vovu\.tv)$/i;
+
 function isMainApiUrl(url: string): boolean {
-  if (!relayUp) return false;
+  if (!relayUp || url.indexOf(RELAY_ORIGIN) === 0) return false;
   try {
     const parsed = new URL(url, window.location.href);
-    const mainApi = new URL(String(import.meta.env.VITE_MAIN_API || ''));
-    return parsed.host === mainApi.host || /^api\.movix\.[a-z]+$/i.test(parsed.hostname);
+    return /^https?:$/.test(parsed.protocol) && MOVIX_HOST.test(parsed.hostname);
   } catch {
     return false;
   }
@@ -55,8 +59,8 @@ function isMainApiUrl(url: string): boolean {
 
 /**
  * Domaine actuel de Movix, trouvé par le service (rentry puis address.json,
- * comme app-tv). Le build vise `*.movix.men`, que certains FAI bloquent :
- * les URL directes (relais vidéo proxiesembed) passent sur ce domaine.
+ * comme app-tv). Le build vise `*.movix.men` : une URL Movix qui ne passe
+ * pas par le relais suit ce domaine.
  */
 const CANONICAL_DOMAIN = 'movix.men';
 let currentDomain: string | null = null;
@@ -152,9 +156,9 @@ export function installWebosIpkPaths(): void {
   const remotePrefixes = WEBOS_REMOTE_PUBLIC_DIRS.map((dir) => `/${dir}/`);
 
   const toAsset = (value: string): string => {
-    if (!isRootPath(value)) return onCurrentDomain(value);
+    if (!isRootPath(value)) return isMainApiUrl(value) ? toRelay(value) : onCurrentDomain(value);
     if (remote && remotePrefixes.some((prefix) => value.indexOf(prefix) === 0)) {
-      return remote + value;
+      return isMainApiUrl(remote + value) ? toRelay(remote + value) : remote + value;
     }
     return localBase + value.slice(1);
   };
