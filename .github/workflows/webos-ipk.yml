@@ -13,6 +13,12 @@ on:
       - 'claude/**'
     paths:
       - 'webos/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/webos-ipk.yml'
 
 concurrency:
