@@ -9640,6 +9640,20 @@
     "linkedHint": "A Discord or Google account linked to a BIP-39 account is added under that BIP-39 account (the one it signs in with)."
   },
   "tvui": {
+    "player": {
+      "sources": "Sources",
+      "back10": "Back 10 s",
+      "forward10": "Forward 10 s",
+      "play": "Play",
+      "pause": "Pause",
+      "audio": "Audio",
+      "nextEpisode": "Next episode",
+      "noSource": "No source can play on the TV for this title.",
+      "allFailed": "No source could start.",
+      "loadingSource": "Loading source {{name}}…",
+      "searching": "Looking for sources…",
+      "backHint": "Press Back to return, or open Sources."
+    },
     "movie": "Movie",
     "series": "Series",
     "loading": "Loading…",

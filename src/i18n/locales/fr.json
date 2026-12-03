@@ -9652,6 +9652,20 @@
     "linkedHint": "Un compte Discord ou Google relié à un compte BIP-39 est ajouté sous ce compte BIP-39 (celui avec lequel il se connecte)."
   },
   "tvui": {
+    "player": {
+      "sources": "Sources",
+      "back10": "Reculer de 10 s",
+      "forward10": "Avancer de 10 s",
+      "play": "Lecture",
+      "pause": "Pause",
+      "audio": "Audio",
+      "nextEpisode": "Épisode suivant",
+      "noSource": "Aucune source lisible sur la télé pour ce titre.",
+      "allFailed": "Aucune source n'a pu démarrer.",
+      "loadingSource": "Chargement de la source {{name}}…",
+      "searching": "Recherche des sources…",
+      "backHint": "Retour pour revenir à la fiche, ou ouvrez Sources."
+    },
     "movie": "Film",
     "series": "Série",
     "loading": "Chargement…",

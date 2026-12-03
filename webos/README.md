@@ -32,9 +32,12 @@ Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk`
 | --- | --- |
 | `vite.config.ts` (mode `webos`) | Chemins relatifs, bundle legacy seul, pas de service worker |
 | `src/platform/webosIpk.ts` | Réécrit à l'exécution les chemins absolus (`/…`) : fichiers locaux, site public ou route |
-| `src/tv/` | Interface TV (barre latérale, accueil, catalogues, fiches, recherche, Ma liste) ; lecteur, réglages et connexion restent ceux du site |
+| `src/tv/` | Interface TV (barre latérale, accueil, catalogues, fiches, recherche, Ma liste) ; réglages et connexion restent ceux du site |
+| `src/tv/player/` | Lecteur TV (hls.js, télécommande) ; sources directes de la Main API, résolues par le serveur pour les comptes VIP |
 | `src/App.tsx` | `HashRouter` et écrans TV dans l'appli (routes en `#/…`) |
 | `webos/appinfo.json`, `webos/assets/` | Métadonnées et icônes de l'appli |
 | `webos/scripts/package.mjs` | Assemblage du dossier de l'appli et appel d'`ares-package` |
 
 Les avatars et vidéos de `public/` ne sont pas embarqués : ils sont chargés depuis `VITE_SITE_URL`. Les appels API partent d'une page locale (`file://`) : l'API doit accepter ces requêtes CORS.
+
+Sans extension ni userscript, l'appli n'extrait pas les lecteurs embed : elle ne lit que les flux que le serveur rend directement lisibles (VIP surtout).
