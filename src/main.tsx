@@ -163,6 +163,14 @@ startMovixConsoleSafetyWarning();
 // avant le render, pour que `isTvPlatform()` soit déjà juste au premier paint.
 // L'appli webOS empaquetée n'a pas d'URL à paramétrer : marqueur forcé.
 persistTvPlatformFromUrl(IS_WEBOS_IPK ? '?platform=tv&tvsrc=webos-ipk' : undefined);
+// Interface TV de l'appli webOS (src/tv/) : son style, et la classe qui retire
+// la marge de sécurité du mode TV du site (les écrans gèrent la leur).
+// Test sur `import.meta.env.MODE` écrit ici : Vite le remplace au build, et la
+// branche disparaît du site web avec le fichier de style.
+if (import.meta.env.MODE === 'webos') {
+  document.documentElement.classList.add('tvui');
+  void import('./tv/tv.css');
+}
 
 const safeLocalStorageGetItem = (key: string): string | null => {
   try {

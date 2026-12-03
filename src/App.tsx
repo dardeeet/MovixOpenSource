@@ -56,10 +56,17 @@ import {
   pushPriorityToExtension,
   subscribeToPriorityChanges,
 } from './utils/sourcePriorityPrefs';
-import { IS_WEBOS_IPK } from './platform/webosIpk';
+import { renderTvRoutes, TV_UI_REPLACED_PATHS } from './tv/TvRoutes';
+import TvSidebar from './tv/TvSidebar';
+import { useRememberFocus } from './tv/focus';
 
-// Appli webOS chargée depuis file:// : l'historique HTML5 n'y a pas de chemin
-// exploitable, les routes passent donc dans le fragment (#/movies).
+// Appli webOS (`vite build --mode webos`, voir src/platform/webosIpk.ts).
+// Testé sur `import.meta.env.MODE` ici même : Vite remplace la valeur au
+// build et l'interface TV (src/tv/) disparaît entièrement du site web.
+const IS_WEBOS_IPK = import.meta.env.MODE === 'webos';
+
+// Chargée depuis file://, l'appli n'a pas de chemin d'historique exploitable :
+// les routes passent dans le fragment (#/movies).
 const AppRouter = IS_WEBOS_IPK ? HashRouter : BrowserRouter;
 
 const DEBUG_APP_LOGS = import.meta.env.VITE_DEBUG_APP === 'true';
@@ -531,8 +538,10 @@ const AprilFoolsAdminPageLazy = lazy(() => import('./pages/AprilFoolsAdminPage')
 // Périmètre V1 sur TV : WatchParty, VIP, admin, Wrapped et CineGraph ne sont
 // pas montés. La plateforme ne change pas en cours de session, donc ce filtre
 // est calculé une fois au chargement du module.
+// Appli webOS : l'accueil, les fiches et la recherche sont remplacés par
+// l'interface TV (src/tv/), le reste du registre est monté tel quel.
 const VISIBLE_ROUTES: RouteEntry[] = isTvPlatform()
-  ? ROUTES.filter((route) => !route.tvExcluded)
+  ? ROUTES.filter((route) => !route.tvExcluded && !(IS_WEBOS_IPK && TV_UI_REPLACED_PATHS.has(route.path)))
   : ROUTES;
 
 // Cache module-level des composants Lazy par path. Sans ça, chaque appel à
@@ -1777,6 +1786,7 @@ const AppWithIntro: React.FC = () => {
   const isTv = isTvPlatform();
   useTvSpatialNav(isTv);
   useTvBackKey(isTv);
+  useRememberFocus(IS_WEBOS_IPK);
   React.useEffect(() => {
     if (!isTv) return;
     const root = document.documentElement;
@@ -1831,7 +1841,8 @@ const AppWithIntro: React.FC = () => {
     currentPath.startsWith('/collection/') ||
     currentPath.startsWith('/person/');
   const isWrappedRoute = currentPath === '/wrapped' || currentPath.startsWith('/wrapped/');
-  const shouldShowHeader = !isWatchRoute && !isWrappedRoute;
+  // Appli webOS : barre latérale TV à la place du header et du footer du site.
+  const shouldShowHeader = !isWatchRoute && !isWrappedRoute && !IS_WEBOS_IPK;
   const isAprilFoolsAdminRouteEnabled = isAprilFoolsAdminEnabled(location.search);
   const isNoFooterPage = isWatchRoute;
 
@@ -1930,16 +1941,17 @@ const AppWithIntro: React.FC = () => {
       <SmoothScroll />
       {/* Ne pas afficher le Header sur les routes lecteur et Wrapped */}
       {shouldShowHeader && <Header />}
+      {IS_WEBOS_IPK && !isWatchRoute && <TvSidebar />}
       {/* Thème Halloween : coupé sur les mêmes routes que le Header */}
       <HalloweenAtmosphere suspended={!shouldShowHeader} />
       <PersistenceManager />
-      <div className={shouldShowHeader && !isHeroHeaderPage ? 'pt-20' : ''}>
+      <div className={IS_WEBOS_IPK ? (isWatchRoute ? '' : 'tvui-site-content') : (shouldShowHeader && !isHeroHeaderPage ? 'pt-20' : '')}>
         <AlertNotificationManager />
         <DefaultProfileNudge />
         <ProfileGate>
           <Routes>
             {/* Eager — landing page, kept in main bundle */}
-            <Route path="/" element={<Home />} />
+            {IS_WEBOS_IPK ? renderTvRoutes() : <Route path="/" element={<Home />} />}
 
             {/* Routes spéciales avec props ou logique conditionnelle — lazy (perf) */}
             <Route path="/login-bip39" element={<DelayedSuspense fallback={<RouteProgressBar />}><LoginBip39Lazy /></DelayedSuspense>} />
@@ -1962,7 +1974,7 @@ const AppWithIntro: React.FC = () => {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ProfileGate>
-        {!isWatchRoute && <Footer />}
+        {!isWatchRoute && !IS_WEBOS_IPK && <Footer />}
       </div>
 
       {/* Screensaver */}

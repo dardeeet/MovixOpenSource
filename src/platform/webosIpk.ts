@@ -95,7 +95,7 @@ export function installWebosIpkPaths(): void {
     } as typeof window.fetch;
   }
   const nativeOpen = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function open(this: XMLHttpRequest, method: string, url: string | URL) {
+  XMLHttpRequest.prototype.open = function open(this: XMLHttpRequest, _method: string, url: string | URL) {
     // eslint-disable-next-line prefer-rest-params
     const args = Array.prototype.slice.call(arguments) as Parameters<typeof nativeOpen>;
     args[1] = typeof url === 'string' ? toNetwork(url) : url;

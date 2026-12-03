@@ -9638,5 +9638,50 @@
     "roleOwner": "Owner",
     "you": "(you)",
     "linkedHint": "A Discord or Google account linked to a BIP-39 account is added under that BIP-39 account (the one it signs in with)."
+  },
+  "tvui": {
+    "movie": "Movie",
+    "series": "Series",
+    "loading": "Loading…",
+    "empty": "Nothing to show yet.",
+    "loadError": "This title could not be loaded.",
+    "back": "Back",
+    "play": "Play",
+    "resume": "Resume",
+    "inMyList": "In my list",
+    "addToMyList": "My list",
+    "season": "Season {{number}}",
+    "seasonCount_one": "{{count}} season",
+    "seasonCount_other": "{{count}} seasons",
+    "episodeShort": "S{{season}} E{{episode}}",
+    "episodeNumber": "E{{number}}",
+    "remaining": "{{duration}} left",
+    "searchPlaceholder": "Search for a movie, a series…",
+    "searchHint": "Type at least two letters.",
+    "noResults": "No results.",
+    "space": "Space",
+    "delete": "Delete",
+    "clear": "Clear",
+    "myListEmpty": "Add movies and series from their page.",
+    "nav": {
+      "search": "Search",
+      "home": "Home",
+      "movies": "Movies",
+      "series": "Series",
+      "myList": "My list",
+      "settings": "Settings"
+    },
+    "rows": {
+      "resume": "Continue watching",
+      "trending": "Trending this week",
+      "myList": "My list",
+      "popularMovies": "Popular movies",
+      "popularSeries": "Popular series",
+      "anime": "Anime",
+      "topMovies": "Top rated movies",
+      "topSeries": "Top rated series",
+      "popular": "Popular",
+      "related": "More like this"
+    }
   }
 }

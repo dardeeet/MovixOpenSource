@@ -9650,5 +9650,50 @@
     "roleOwner": "Owner",
     "you": "(toi)",
     "linkedHint": "Un compte Discord ou Google relié à un compte BIP-39 est ajouté sous ce compte BIP-39 (celui avec lequel il se connecte)."
+  },
+  "tvui": {
+    "movie": "Film",
+    "series": "Série",
+    "loading": "Chargement…",
+    "empty": "Rien à afficher pour le moment.",
+    "loadError": "Impossible de charger ce titre.",
+    "back": "Retour",
+    "play": "Lecture",
+    "resume": "Reprendre",
+    "inMyList": "Dans ma liste",
+    "addToMyList": "Ma liste",
+    "season": "Saison {{number}}",
+    "seasonCount_one": "{{count}} saison",
+    "seasonCount_other": "{{count}} saisons",
+    "episodeShort": "S{{season}} É{{episode}}",
+    "episodeNumber": "É{{number}}",
+    "remaining": "il reste {{duration}}",
+    "searchPlaceholder": "Rechercher un film, une série…",
+    "searchHint": "Tapez au moins deux lettres.",
+    "noResults": "Aucun résultat.",
+    "space": "Espace",
+    "delete": "Effacer",
+    "clear": "Tout effacer",
+    "myListEmpty": "Ajoutez des films et séries depuis leur fiche.",
+    "nav": {
+      "search": "Rechercher",
+      "home": "Accueil",
+      "movies": "Films",
+      "series": "Séries",
+      "myList": "Ma liste",
+      "settings": "Réglages"
+    },
+    "rows": {
+      "resume": "Reprendre",
+      "trending": "Tendances cette semaine",
+      "myList": "Ma liste",
+      "popularMovies": "Films populaires",
+      "popularSeries": "Séries populaires",
+      "anime": "Animés",
+      "topMovies": "Films les mieux notés",
+      "topSeries": "Séries les mieux notées",
+      "popular": "Populaires",
+      "related": "Titres similaires"
+    }
   }
 }

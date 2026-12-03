@@ -31,7 +31,8 @@ Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk`
 | --- | --- |
 | `vite.config.ts` (mode `webos`) | Chemins relatifs, bundle legacy seul, pas de service worker |
 | `src/platform/webosIpk.ts` | Réécrit à l'exécution les chemins absolus (`/…`) : fichiers locaux, site public ou route |
-| `src/App.tsx` | `HashRouter` dans l'appli (routes en `#/…`) |
+| `src/tv/` | Interface TV (barre latérale, accueil, catalogues, fiches, recherche, Ma liste) ; lecteur, réglages et connexion restent ceux du site |
+| `src/App.tsx` | `HashRouter` et écrans TV dans l'appli (routes en `#/…`) |
 | `webos/appinfo.json`, `webos/assets/` | Métadonnées et icônes de l'appli |
 | `webos/scripts/package.mjs` | Assemblage du dossier de l'appli et appel d'`ares-package` |
 
