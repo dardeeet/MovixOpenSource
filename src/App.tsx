@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState, useRef, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType, useNavigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation, useNavigationType, useNavigate } from 'react-router-dom';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
 import Header from './components/Header';
@@ -56,6 +56,11 @@ import {
   pushPriorityToExtension,
   subscribeToPriorityChanges,
 } from './utils/sourcePriorityPrefs';
+import { IS_WEBOS_IPK } from './platform/webosIpk';
+
+// Appli webOS chargée depuis file:// : l'historique HTML5 n'y a pas de chemin
+// exploitable, les routes passent donc dans le fragment (#/movies).
+const AppRouter = IS_WEBOS_IPK ? HashRouter : BrowserRouter;
 
 const DEBUG_APP_LOGS = import.meta.env.VITE_DEBUG_APP === 'true';
 
@@ -2043,7 +2048,7 @@ function App() {
   }
 
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <AppRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <TooltipProvider delayDuration={300}>
       <LightModeProvider>
       <AnimationMotionConfig>
@@ -2073,7 +2078,7 @@ function App() {
       </AnimationMotionConfig>
       </LightModeProvider>
       </TooltipProvider>
-    </BrowserRouter>
+    </AppRouter>
   );
 };
 

@@ -94,6 +94,7 @@ Les annonces des projets passent par l’espace Matrix [#groupe-ix:matrix.org](<
 | `extension/` + `userscript/` | Outils navigateur Movix | [Movix OS](README_MOVIX_OS.md) |
 | `app/` | App mobile React Native (Android OK, iOS non testé) | [App mobile](app/README.md) |
 | `app-tv/` | Appli Android TV native (Kotlin, Compose for TV, Media3), APK publiée dans `app-tv/movix-tv.apk` | [Appli TV](app-tv/README.md) |
+| `webos/` | Appli LG webOS (.ipk) qui embarque le frontend | [Appli webOS](webos/README.md) |
 | `wasm/watchparty-sync/` | Moteur Rust/WASM de la Sync Pro | [WatchParty Sync WASM](wasm/watchparty-sync/README.md) |
 | `cloudflareproxy/` | Worker Cloudflare CORS/proxy | [Cloudflare Proxy](cloudflareproxy/README.md) |
 
@@ -111,6 +112,7 @@ movix-main/
 |-- userscript/                 # Variante Tampermonkey
 |-- app/                        # App mobile React Native (Android/iOS)
 |-- app-tv/                     # Appli Android TV native (Kotlin/Compose)
+|-- webos/                      # Appli LG webOS (.ipk)
 |-- wasm/watchparty-sync/       # Sync Pro en Rust/WASM
 |-- cloudflareproxy/            # Worker Cloudflare
 |-- functions/                  # Handlers serverless annexes
@@ -283,6 +285,7 @@ le [guide de déploiement Docker](docs/deployment-docker.md).
 - [Userscript Tampermonkey](userscript/README.md)
 - [App mobile React Native](app/README.md) — Android fonctionnel, iOS non testé (aide recherchée)
 - [Appli Android TV native](app-tv/README.md) — Fire TV, Google TV et Android TV ; installation expliquée sur la page `/app-tv` du site
+- [Appli LG webOS](webos/README.md) — .ipk qui embarque le frontend
 - [WatchParty Sync WASM](wasm/watchparty-sync/README.md)
 - [Cloudflare Proxy](cloudflareproxy/README.md)
 

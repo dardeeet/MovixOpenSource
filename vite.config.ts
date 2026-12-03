@@ -64,7 +64,7 @@ const normalizeSiteUrl = (value?: string): string => {
   }
 }
 
-function injectPublicConfig(): Plugin {
+function injectPublicConfig(outDir: string, withServiceWorker: boolean): Plugin {
   let siteUrl: string | undefined
   let devServiceWorker: Promise<string> | undefined
 
@@ -97,11 +97,13 @@ function injectPublicConfig(): Plugin {
     },
     // Mode build : injecte la configuration dans les fichiers publics copiés par Vite.
     async closeBundle() {
-      const bundledServiceWorker = replacePlaceholders(await bundleServiceWorker(true))
-      writeFileSync(resolve(__dirname, 'dist', 'sw.js'), bundledServiceWorker, 'utf-8')
+      if (withServiceWorker) {
+        const bundledServiceWorker = replacePlaceholders(await bundleServiceWorker(true))
+        writeFileSync(resolve(__dirname, outDir, 'sw.js'), bundledServiceWorker, 'utf-8')
+      }
 
       for (const fileName of ['sitemap.xml', 'robots.txt', 'llms.txt']) {
-        const outputPath = resolve(__dirname, 'dist', fileName)
+        const outputPath = resolve(__dirname, outDir, fileName)
         if (!existsSync(outputPath)) continue
         const contents = readFileSync(outputPath, 'utf-8')
         writeFileSync(outputPath, replacePlaceholders(contents), 'utf-8')
@@ -192,20 +194,51 @@ function glitchtipSourcemaps(buildEnv: Record<string, string>, authToken: string
   })
 }
 
+// Appli webOS : sous file://, `location.origin` vaut "null" et SystemJS marque
+// alors chaque chunk `crossorigin`, ce qui transforme un simple chargement de
+// fichier local en requête CORS que le moteur peut refuser. On retire
+// l'attribut des balises générées et de celles que SystemJS crée ensuite.
+function webosIpkHtml(): Plugin {
+  const unsetCrossOrigin =
+    '<script>(function(){var S=window.System;if(!S||!S.createScript)return;' +
+    'var create=S.createScript;S.createScript=function(url){var s=create.call(this,url);' +
+    "s.removeAttribute('crossorigin');return s}})()</script>"
+  return {
+    name: 'movix-webos-ipk-html',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return html
+          .replace(/<(script|link)([^>]*?) crossorigin(=["'][^"']*["'])?/g, '<$1$2')
+          .replace('<script id="vite-legacy-entry"', `${unsetCrossOrigin}\n      <script id="vite-legacy-entry"`)
+      },
+    },
+  }
+}
+
 export default defineConfig(({ mode, command }) => {
   // Variables de build sans préfixe VITE_ (jamais exposées au client) : .env
   // pour les builds locaux, variables du projet Cloudflare Pages en production.
   // Le plugin GlitchTip n'a de sens qu'au build (`npm run dev` n'envoie rien).
   const buildEnv = loadEnv(mode, process.cwd(), '')
   const glitchtipAuthToken = command === 'build' ? (buildEnv.GLITCHTIP_AUTH_TOKEN || '').trim() : ''
+  // Appli LG webOS (`npm run build:webos`) : le site est empaqueté dans un .ipk
+  // et chargé depuis file://. Chemins relatifs, pas de service worker et
+  // bundle legacy seul : sous file://, les <script type="module"> sont refusés,
+  // alors que SystemJS charge ses chunks par de simples balises <script>.
+  const isWebosIpk = mode === 'webos'
+  const outDir = isWebosIpk ? 'dist-webos' : 'dist'
 
   return {
+    base: isWebosIpk ? './' : '/',
     // Build discret (warnings seulement) ; en dev, garder le niveau « info »
     // pour afficher les adresses Local / Network au démarrage.
     logLevel: command === 'build' ? 'warn' : 'info',
     plugins: [
       react(),
-      injectPublicConfig(),
+      injectPublicConfig(outDir, !isWebosIpk),
+      ...(isWebosIpk ? [webosIpkHtml()] : []),
       // Deux sorties issues du même code : modules natifs pour les navigateurs
       // modernes, SystemJS + polyfills pour les anciens, jusqu'à Chrome 53
       // (TV LG webOS 4). Le plugin conserve sa cible et sa détection modernes
@@ -213,6 +246,7 @@ export default defineConfig(({ mode, command }) => {
       legacy({
         targets: ['chrome >= 53', 'edge >= 79', 'firefox >= 67', 'safari >= 15', 'ios >= 15'],
         renderLegacyChunks: true,
+        renderModernChunks: !isWebosIpk,
         // Liste relevée avec la détection automatique : évite une passe Babel
         // par chunk moderne. Recalcul : voir « Bundles moderne et legacy » dans src/README.md.
         modernPolyfills: [
@@ -277,7 +311,7 @@ export default defineConfig(({ mode, command }) => {
             }),
           ]
         : []),
-      ...(glitchtipAuthToken ? [glitchtipSourcemaps(buildEnv, glitchtipAuthToken)] : []),
+      ...(glitchtipAuthToken && !isWebosIpk ? [glitchtipSourcemaps(buildEnv, glitchtipAuthToken)] : []),
     ],
     server: {
       host: true,
@@ -340,6 +374,7 @@ export default defineConfig(({ mode, command }) => {
       },
     },
     build: {
+      outDir,
       // Le plugin gère les cibles JS ; le CSS est commun aux deux bundles.
       cssTarget: ['chrome53', 'safari15'],
       // Cartes sources uniquement quand elles partent vers GlitchTip. 'hidden' :

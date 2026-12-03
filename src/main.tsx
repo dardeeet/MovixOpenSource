@@ -1,3 +1,5 @@
+// Appli webOS (.ipk) : réécrit les chemins absolus avant tout autre module.
+import { IS_WEBOS_IPK } from './platform/webosIpk'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HelmetProvider } from 'react-helmet-async'
@@ -159,7 +161,8 @@ startMovixConsoleSafetyWarning();
 // Plateforme TV : le chargeur webOS ouvre le site avec `?platform=tv`, un
 // paramètre qui disparaît à la première navigation SPA. On le persiste ici,
 // avant le render, pour que `isTvPlatform()` soit déjà juste au premier paint.
-persistTvPlatformFromUrl();
+// L'appli webOS empaquetée n'a pas d'URL à paramétrer : marqueur forcé.
+persistTvPlatformFromUrl(IS_WEBOS_IPK ? '?platform=tv&tvsrc=webos-ipk' : undefined);
 
 const safeLocalStorageGetItem = (key: string): string | null => {
   try {
@@ -300,7 +303,8 @@ if (document.readyState === 'loading') {
 }
 
 // Enregistrer le service worker et re-souscrire au push si la permission est déjà accordée
-if ('serviceWorker' in navigator) {
+// Pas de service worker dans l'appli webOS : elle est déjà locale (file://).
+if (!IS_WEBOS_IPK && 'serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');

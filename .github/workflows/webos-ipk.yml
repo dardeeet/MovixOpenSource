@@ -1,0 +1,70 @@
+name: LG webOS (.ipk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version de l’appli (x.y.z)'
+        required: false
+        default: '1.0.0'
+  push:
+    branches:
+      - main
+    paths:
+      - 'webos/**'
+      - '.github/workflows/webos-ipk.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build frontend and package webOS IPK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build frontend (webOS mode)
+        env:
+          VITE_MAIN_API: ${{ secrets.VITE_MAIN_API }}
+          VITE_SITE_URL: ${{ secrets.VITE_SITE_URL }}
+          VITE_TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
+          VITE_WATCHPARTY_API: ${{ secrets.VITE_WATCHPARTY_API }}
+          VITE_PROXIES_EMBED_API: ${{ secrets.VITE_PROXIES_EMBED_API }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+          VITE_TURNSTILE_INVISIBLE_SITEKEY: ${{ secrets.VITE_TURNSTILE_INVISIBLE_SITEKEY }}
+          VITE_DEFAULT_MIRRORS: ${{ secrets.VITE_DEFAULT_MIRRORS }}
+          VITE_MIRRORS_CONFIG_URL: ${{ secrets.VITE_MIRRORS_CONFIG_URL }}
+        run: |
+          if [ -z "$VITE_SITE_URL" ] || [ -z "$VITE_MAIN_API" ]; then
+            echo "::error::Secrets VITE_SITE_URL et VITE_MAIN_API requis (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          npm run build:webos
+
+      - name: Install webOS CLI
+        run: npm install -g @webos-tools/cli
+
+      - name: Package IPK
+        env:
+          WEBOS_APP_VERSION: ${{ inputs.version || '1.0.0' }}
+        run: npm run package:webos
+
+      - name: Upload IPK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: movix-webos-ipk
+          path: webos/build/*.ipk
+          if-no-files-found: error

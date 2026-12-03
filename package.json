@@ -11,6 +11,8 @@
     "build": "vite build",
     "build:cf": "vite build",
     "build:coolify": "vite build",
+    "build:webos": "vite build --mode webos",
+    "package:webos": "node webos/scripts/package.mjs",
     "build:report": "vite build && node scripts/bundle-report.mjs",
     "lint": "eslint .",
     "preview": "vite preview",

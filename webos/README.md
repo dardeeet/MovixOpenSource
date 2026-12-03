@@ -1,0 +1,38 @@
+# Appli LG webOS
+
+Paquet `.ipk` pour les téléviseurs LG (webOS). Il embarque le frontend Movix complet : l'appli ne dépend pas du domaine du site pour démarrer, mais doit être reconstruite à chaque mise à jour du frontend.
+
+## Construire
+
+| Étape | Commande |
+| --- | --- |
+| Frontend en mode webOS (vers `dist-webos/`) | `npm run build:webos` |
+| Assemblage et paquet (vers `webos/build/*.ipk`) | `npm run package:webos` |
+
+`build:webos` lit les mêmes variables `VITE_*` que le site (voir `.env.example`). `package:webos` demande `ares-package` (`npm install -g @webos-tools/cli`). Avec `--no-package`, il s'arrête au dossier `webos/build/app/`.
+
+Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk` en artefact. Il lit les variables `VITE_*` dans les secrets du dépôt.
+
+| Variable | Rôle |
+| --- | --- |
+| `WEBOS_APP_ID` | Identifiant de l'appli (`com.movix.tv` par défaut) |
+| `WEBOS_APP_VERSION` | Version `x.y.z` (sinon celle d'`appinfo.json`) |
+
+## Installer et tester
+
+| Cible | Outil |
+| --- | --- |
+| Sans TV | [webOS TV Simulator](https://webostv.developer.lge.com/develop/tools/simulator-introduction) ou émulateur (VirtualBox) |
+| TV LG | Appli *Developer Mode*, puis `ares-setup-device` et `ares-install` ; ou Homebrew Channel |
+
+## Fonctionnement
+
+| Fichier | Rôle |
+| --- | --- |
+| `vite.config.ts` (mode `webos`) | Chemins relatifs, bundle legacy seul, pas de service worker |
+| `src/platform/webosIpk.ts` | Réécrit à l'exécution les chemins absolus (`/…`) : fichiers locaux, site public ou route |
+| `src/App.tsx` | `HashRouter` dans l'appli (routes en `#/…`) |
+| `webos/appinfo.json`, `webos/assets/` | Métadonnées et icônes de l'appli |
+| `webos/scripts/package.mjs` | Assemblage du dossier de l'appli et appel d'`ares-package` |
+
+Les avatars et vidéos de `public/` ne sont pas embarqués : ils sont chargés depuis `VITE_SITE_URL`. Les appels API partent d'une page locale (`file://`) : l'API doit accepter ces requêtes CORS.
