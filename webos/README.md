@@ -11,7 +11,7 @@ Paquet `.ipk` pour les téléviseurs LG (webOS). Il embarque le frontend Movix c
 
 `build:webos` lit les mêmes variables `VITE_*` que le site (voir `.env.example`). `package:webos` demande `ares-package` (`npm install -g @webos-tools/cli`). Avec `--no-package`, il s'arrête au dossier `webos/build/app/`.
 
-Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk` en artefact. Il lit les variables `VITE_*` dans les secrets du dépôt.
+Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk` en artefact. Il vise par défaut l'instance publique de Movix ; seul le secret `VITE_TMDB_API_KEY` est attendu. Un secret `VITE_*` du même nom remplace une valeur par défaut.
 
 | Variable | Rôle |
 | --- | --- |
