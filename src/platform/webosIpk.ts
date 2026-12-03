@@ -53,6 +53,37 @@ function isMainApiUrl(url: string): boolean {
   }
 }
 
+/**
+ * Domaine actuel de Movix, trouvé par le service (rentry puis address.json,
+ * comme app-tv). Le build vise `*.movix.men`, que certains FAI bloquent :
+ * les URL directes (relais vidéo proxiesembed) passent sur ce domaine.
+ */
+const CANONICAL_DOMAIN = 'movix.men';
+let currentDomain: string | null = null;
+
+function onCurrentDomain(url: string): string {
+  if (!currentDomain || currentDomain === CANONICAL_DOMAIN || url.indexOf(`.${CANONICAL_DOMAIN}`) < 0) return url;
+  try {
+    const parsed = new URL(url);
+    const suffix = `.${CANONICAL_DOMAIN}`;
+    if (parsed.hostname.slice(-suffix.length) !== suffix) return url;
+    parsed.hostname = parsed.hostname.slice(0, -suffix.length) + '.' + currentDomain;
+    return parsed.href;
+  } catch {
+    return url;
+  }
+}
+
+async function loadDomain(): Promise<void> {
+  try {
+    const response = await fetch(`${RELAY_ORIGIN}/domain`);
+    const data = (await response.json()) as { domain?: string };
+    if (data && typeof data.domain === 'string' && /^[a-z0-9.-]+$/i.test(data.domain)) currentDomain = data.domain;
+  } catch {
+    /* domaine inconnu : URL du build */
+  }
+}
+
 const toRelay = (url: string) => `${RELAY_ORIGIN}/fetch?url=${encodeURIComponent(url)}`;
 
 type LunaBridge = { call: (uri: string, params: string) => void; onservicecallback?: (message: string) => void };
@@ -100,6 +131,9 @@ export const webosRelayReady: Promise<boolean> = IS_WEBOS_IPK
       for (let attempt = 0; attempt < 5; attempt += 1) {
         if (await pingRelay()) {
           relayUp = true;
+          // Sans attendre : les appels API passent par le relais, qui attend
+          // lui-même le domaine ; seules les URL vidéo directes en ont besoin.
+          void loadDomain();
           return true;
         }
         await new Promise((resolve) => window.setTimeout(resolve, 600));
@@ -118,7 +152,7 @@ export function installWebosIpkPaths(): void {
   const remotePrefixes = WEBOS_REMOTE_PUBLIC_DIRS.map((dir) => `/${dir}/`);
 
   const toAsset = (value: string): string => {
-    if (!isRootPath(value)) return value;
+    if (!isRootPath(value)) return onCurrentDomain(value);
     if (remote && remotePrefixes.some((prefix) => value.indexOf(prefix) === 0)) {
       return remote + value;
     }
@@ -126,7 +160,7 @@ export function installWebosIpkPaths(): void {
   };
   const toNetwork = (value: string): string => {
     const absolute = isRootPath(value) && remote ? remote + value : value;
-    return isMainApiUrl(absolute) ? toRelay(absolute) : absolute;
+    return isMainApiUrl(absolute) ? toRelay(absolute) : onCurrentDomain(absolute);
   };
   const toRoute = (value: string): string => (isRootPath(value) ? `#${value}` : value);
 

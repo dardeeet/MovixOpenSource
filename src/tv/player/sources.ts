@@ -101,7 +101,11 @@ async function fetchRoute(route: Route, vip: boolean): Promise<unknown> {
       await wait(2500);
       continue;
     }
-    if (response.status === 404 || response.status === 204 || response.status === 502) return null;
+    // Pas de source pour ce titre : la route est vide, avec le code en détail
+    // pour le panneau Sources (un 404 partout trahit un refus de l'API).
+    if (response.status === 404 || response.status === 204 || response.status === 502) {
+      return { __status: response.status };
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (data && typeof data === 'object' && (data as { pending?: boolean }).pending) {
@@ -218,8 +222,22 @@ export function loadSources(
   routes.forEach((route, index) => {
     fetchRoute(route, vip)
       .then((data) => {
-        const found = data ? collect(data, route.provider, type === 'tv' ? episode : null) : [];
-        statuses[index] = { provider: route.provider, state: found.length ? 'ok' : 'empty', count: found.length };
+        const status = data && typeof data === 'object' ? (data as { __status?: number }).__status : undefined;
+        const found = data && !status ? collect(data, route.provider, type === 'tv' ? episode : null) : [];
+        statuses[index] = {
+          provider: route.provider,
+          state: found.length ? 'ok' : 'empty',
+          count: found.length,
+          // 0 (embed) : l'API a répondu avec des liens, mais aucun flux
+          // directement lisible (extraction serveur non faite).
+          detail: status
+            ? String(status)
+            : !data
+              ? 'attente'
+              : !found.length && /https?:\/\//.test(JSON.stringify(data))
+                ? 'embed'
+                : undefined,
+        };
         all = all.concat(found.filter((source) => !all.some((other) => other.url === source.url)));
       })
       .catch((error: unknown) => {

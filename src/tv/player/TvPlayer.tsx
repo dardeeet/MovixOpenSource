@@ -524,7 +524,7 @@ const TvPlayer: React.FC<{ type: MediaType }> = ({ type }) => {
               {routes.map((route) => (
                 <span key={route.provider} className={`tvui-route is-${route.state}`}>
                   {route.provider}{' '}
-                  {route.state === 'ok' ? route.count : route.state === 'pending' ? '…' : route.state === 'error' ? `✕ ${route.detail || ''}` : '0'}
+                  {route.state === 'ok' ? route.count : route.state === 'pending' ? '…' : route.state === 'error' ? `✕ ${route.detail || ''}` : route.detail ? `0 (${route.detail})` : '0'}
                 </span>
               ))}
             </div>
