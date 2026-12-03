@@ -50,6 +50,8 @@ jobs:
           VITE_TURNSTILE_INVISIBLE_SITEKEY: ${{ secrets.VITE_TURNSTILE_INVISIBLE_SITEKEY }}
           VITE_DEFAULT_MIRRORS: ${{ secrets.VITE_DEFAULT_MIRRORS }}
           VITE_MIRRORS_CONFIG_URL: ${{ secrets.VITE_MIRRORS_CONFIG_URL }}
+          # Optionnel : clé VIP posée au premier lancement (lisible dans le .ipk).
+          VITE_WEBOS_VIP_KEY: ${{ secrets.MOVIX_VIP_KEY }}
         run: |
           if [ -z "$VITE_TMDB_API_KEY" ]; then
             echo "::warning::Secret VITE_TMDB_API_KEY absent : le catalogue TMDB ne se chargera pas."

@@ -17,6 +17,7 @@ Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk`
 | --- | --- |
 | `WEBOS_APP_ID` | Identifiant de l'appli (`com.movix.tv` par défaut) |
 | `WEBOS_APP_VERSION` | Version `x.y.z` (sinon celle d'`appinfo.json`) |
+| `VITE_WEBOS_VIP_KEY` | Clé VIP posée au premier lancement (secret `MOVIX_VIP_KEY` du workflow). Elle est lisible dans le `.ipk` : ne pas diffuser un paquet qui la contient |
 
 ## Installer et tester
 

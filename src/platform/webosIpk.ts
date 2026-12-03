@@ -103,5 +103,35 @@ export function installWebosIpkPaths(): void {
   } as typeof XMLHttpRequest.prototype.open;
 }
 
+/**
+ * Clé VIP fournie au build (`VITE_WEBOS_VIP_KEY`, secret du workflow) : posée
+ * comme si elle avait été saisie dans le formulaire VIP, mais seulement si
+ * aucune clé n'est déjà enregistrée. Le serveur la vérifie ensuite comme
+ * d'habitude (`utils/vipUtils.ts`) et la retire si elle n'est plus valide.
+ *
+ * Attention : la clé est lisible par quiconque ouvre le paquet .ipk.
+ */
+function seedBuildVipKey(): void {
+  // `import.meta.env.MODE` testé ici même : hors build webOS, Vite élimine la
+  // branche et la clé n'entre jamais dans le bundle du site.
+  if (import.meta.env.MODE !== 'webos') return;
+  const key = String(import.meta.env.VITE_WEBOS_VIP_KEY || '').trim();
+  if (!key) return;
+  try {
+    if (window.localStorage.getItem('access_code')) return;
+    window.localStorage.setItem('access_code', key);
+    window.localStorage.setItem('access_code_expires', 'never');
+    window.localStorage.setItem('is_vip', 'true');
+    if (!window.localStorage.getItem('guest_uuid')) {
+      window.localStorage.setItem('guest_uuid', `vip_${Math.random().toString(36).slice(2, 15)}`);
+    }
+  } catch {
+    /* stockage indisponible : l'appli reste utilisable sans VIP */
+  }
+}
+
 // Importé en premier par `main.tsx` : actif avant tout autre module.
-if (IS_WEBOS_IPK) installWebosIpkPaths();
+if (IS_WEBOS_IPK) {
+  installWebosIpkPaths();
+  seedBuildVipKey();
+}
