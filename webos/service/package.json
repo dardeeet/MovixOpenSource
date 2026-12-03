@@ -1,0 +1,7 @@
+{
+  "name": "com.movix.tv.service",
+  "version": "1.0.0",
+  "description": "Relais réseau de l'appli Movix TV",
+  "main": "index.js",
+  "private": true
+}

@@ -87,3 +87,11 @@ jobs:
           name: movix-webos-app
           path: webos/build/app/
           if-no-files-found: error
+
+      # Service JS, à démarrer dans le simulateur avec son bouton « Service ».
+      - name: Upload service folder (simulator)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: movix-webos-service
+          path: webos/build/service/
+          if-no-files-found: error

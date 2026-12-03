@@ -1,0 +1,10 @@
+{
+  "id": "com.movix.tv.service",
+  "description": "Relais réseau de l'appli Movix TV",
+  "services": [
+    {
+      "name": "com.movix.tv.service",
+      "description": "Relais HTTP local vers la Main API (sans en-tête Origin)"
+    }
+  ]
+}

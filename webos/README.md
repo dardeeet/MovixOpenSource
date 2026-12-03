@@ -23,7 +23,7 @@ Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk`
 
 | Cible | Outil |
 | --- | --- |
-| Sans TV | [webOS TV Simulator](https://webostv.developer.lge.com/develop/tools/simulator-introduction) : lancer le dossier de l'appli (artefact `movix-webos-app`), pas le `.ipk` |
+| Sans TV | [webOS TV Simulator](https://webostv.developer.lge.com/develop/tools/simulator-introduction) : démarrer le service (bouton *Service*, artefact `movix-webos-service`), puis lancer le dossier de l'appli (artefact `movix-webos-app`) |
 | TV LG | Appli *Developer Mode*, puis `ares-setup-device` et `ares-install` ; ou Homebrew Channel |
 
 ## Fonctionnement
@@ -36,7 +36,8 @@ Le workflow GitHub **LG webOS (.ipk)** fait les deux étapes et publie le `.ipk`
 | `src/tv/player/` | Lecteur TV (hls.js, télécommande) ; sources directes de la Main API, résolues par le serveur pour les comptes VIP |
 | `src/App.tsx` | `HashRouter` et écrans TV dans l'appli (routes en `#/…`) |
 | `webos/appinfo.json`, `webos/assets/` | Métadonnées et icônes de l'appli |
-| `webos/scripts/package.mjs` | Assemblage du dossier de l'appli et appel d'`ares-package` |
+| `webos/service/` | Service JS (Node) : relais HTTP local vers la Main API, qui refuse l'`Origin` d'une page `file://` |
+| `webos/scripts/package.mjs` | Assemblage de l'appli et du service, puis appel d'`ares-package` |
 
 Les avatars et vidéos de `public/` ne sont pas embarqués : ils sont chargés depuis `VITE_SITE_URL`. Les appels API partent d'une page locale (`file://`) : l'API doit accepter ces requêtes CORS.
 

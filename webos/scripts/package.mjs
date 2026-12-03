@@ -17,6 +17,7 @@ const webosDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const rootDir = resolve(webosDir, '..');
 const distDir = join(rootDir, 'dist-webos');
 const appDir = join(webosDir, 'build', 'app');
+const serviceDir = join(webosDir, 'build', 'service');
 const outDir = join(webosDir, 'build');
 
 // Fichiers propres à l'hébergement web, ou trop lourds : les avatars et
@@ -70,11 +71,28 @@ if (process.env.WEBOS_APP_VERSION) {
   appinfo.version = process.env.WEBOS_APP_VERSION;
 }
 writeFileSync(join(appDir, 'appinfo.json'), `${JSON.stringify(appinfo, null, 2)}\n`);
-console.log(`Appli assemblée dans ${appDir} (${appinfo.id} ${appinfo.version})`);
+// Service JS (relais vers la Main API, voir webos/service/index.js). Son
+// identifiant doit commencer par celui de l'appli.
+rmSync(serviceDir, { recursive: true, force: true });
+cpSync(join(webosDir, 'service'), serviceDir, { recursive: true });
+const serviceId = `${appinfo.id}.service`;
+for (const file of ['services.json', 'package.json']) {
+  const path = join(serviceDir, file);
+  const data = JSON.parse(readFileSync(path, 'utf-8'));
+  if (file === 'services.json') {
+    data.id = serviceId;
+    data.services[0].name = serviceId;
+  } else {
+    data.name = serviceId;
+    data.version = appinfo.version;
+  }
+  writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+}
+console.log(`Appli assemblée dans ${appDir}, service dans ${serviceDir} (${appinfo.id} ${appinfo.version})`);
 
 if (process.argv.includes('--no-package')) process.exit(0);
 
-const result = spawnSync('ares-package', [appDir, '--outdir', outDir, '--no-minify'], {
+const result = spawnSync('ares-package', [appDir, serviceDir, '--outdir', outDir, '--no-minify'], {
   stdio: 'inherit',
   shell: process.platform === 'win32',
 });

@@ -7,7 +7,8 @@
  * ces chemins à la volée :
  * - fichiers de `public/` : dossier de l'appli (à côté d'index.html) ;
  * - dossiers trop lourds pour l'ipk (voir `webos/scripts/package.mjs`) et
- *   requêtes réseau (fetch, XHR) : site public `VITE_SITE_URL` ;
+ *   requêtes réseau relatives (fetch, XHR) : site public `VITE_SITE_URL` ;
+ * - requêtes vers la Main API : service local de l'appli (voir plus bas) ;
  * - liens `<a href="/...">` : route du HashRouter (`#/...`).
  *
  * Hors build webOS, `IS_WEBOS_IPK` vaut `false` et le module n'est pas appelé.
@@ -30,6 +31,85 @@ function siteOrigin(): string {
   }
 }
 
+/** Service JS de l'appli (webos/service) : relais HTTP local vers la Main API. */
+const RELAY_ORIGIN = 'http://127.0.0.1:52781';
+const RELAY_SERVICE = 'com.movix.tv.service';
+let relayUp = false;
+
+/**
+ * La Main API répond 404 à toute requête dont l'Origin n'est pas un domaine
+ * Movix (API/Mainapi/middleware/security.js), et une page file:// envoie
+ * toujours le sien. Ces requêtes passent donc par le service, qui les relaie
+ * sans Origin. Les relais vidéo (proxiesembed, URLs signées) restent directs.
+ */
+function isMainApiUrl(url: string): boolean {
+  if (!relayUp) return false;
+  try {
+    const parsed = new URL(url, window.location.href);
+    const mainApi = new URL(String(import.meta.env.VITE_MAIN_API || ''));
+    return parsed.host === mainApi.host || /^api\.movix\.[a-z]+$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const toRelay = (url: string) => `${RELAY_ORIGIN}/fetch?url=${encodeURIComponent(url)}`;
+
+type LunaBridge = { call: (uri: string, params: string) => void; onservicecallback?: (message: string) => void };
+
+/** Démarre le service par le bus Luna et garde l'abonnement ouvert (TV). */
+function startServiceOverLuna(): void {
+  const w = window as unknown as {
+    PalmServiceBridge?: new () => LunaBridge;
+    WebOSServiceBridge?: new () => LunaBridge;
+    __movixLunaBridge?: LunaBridge;
+  };
+  const Bridge = w.WebOSServiceBridge || w.PalmServiceBridge;
+  if (!Bridge) return;
+  try {
+    const bridge = new Bridge();
+    bridge.onservicecallback = () => undefined;
+    bridge.call(`luna://${RELAY_SERVICE}/keepAlive`, JSON.stringify({ subscribe: true }));
+    // Référence gardée : un pont collecté fermerait l'abonnement.
+    w.__movixLunaBridge = bridge;
+  } catch {
+    /* bus indisponible : le service peut tourner autrement (simulateur) */
+  }
+}
+
+async function pingRelay(): Promise<boolean> {
+  try {
+    const response = await Promise.race([
+      fetch(`${RELAY_ORIGIN}/ping`),
+      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), 800)),
+    ]);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Résolue quand on sait si le relais répond (au plus ~4 s). `main.tsx`
+ * l'attend avant le premier rendu : axios passe par XHR, dont l'URL doit être
+ * réécrite de façon synchrone, donc l'état du relais doit être connu avant.
+ */
+export const webosRelayReady: Promise<boolean> = IS_WEBOS_IPK
+  ? (async () => {
+      startServiceOverLuna();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        if (await pingRelay()) {
+          relayUp = true;
+          return true;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
+      }
+      return false;
+    })()
+  : Promise.resolve(false);
+
+export const isWebosRelayUp = () => relayUp;
+
 export function installWebosIpkPaths(): void {
   if (typeof window === 'undefined') return;
 
@@ -44,8 +124,10 @@ export function installWebosIpkPaths(): void {
     }
     return localBase + value.slice(1);
   };
-  const toNetwork = (value: string): string =>
-    isRootPath(value) && remote ? remote + value : value;
+  const toNetwork = (value: string): string => {
+    const absolute = isRootPath(value) && remote ? remote + value : value;
+    return isMainApiUrl(absolute) ? toRelay(absolute) : absolute;
+  };
   const toRoute = (value: string): string => (isRootPath(value) ? `#${value}` : value);
 
   const rewriteAttribute = (element: Element, name: string, value: string): string => {
@@ -91,14 +173,16 @@ export function installWebosIpkPaths(): void {
   const nativeFetch = window.fetch;
   if (typeof nativeFetch === 'function') {
     window.fetch = function fetch(input: RequestInfo | URL, init?: RequestInit) {
-      return nativeFetch.call(window, typeof input === 'string' ? toNetwork(input) : input, init);
+      if (typeof input === 'string') return nativeFetch.call(window, toNetwork(input), init);
+      if (typeof URL !== 'undefined' && input instanceof URL) return nativeFetch.call(window, toNetwork(input.href), init);
+      return nativeFetch.call(window, input, init);
     } as typeof window.fetch;
   }
   const nativeOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function open(this: XMLHttpRequest, _method: string, url: string | URL) {
     // eslint-disable-next-line prefer-rest-params
     const args = Array.prototype.slice.call(arguments) as Parameters<typeof nativeOpen>;
-    args[1] = typeof url === 'string' ? toNetwork(url) : url;
+    args[1] = typeof url === 'string' ? toNetwork(url) : (url && typeof (url as URL).href === 'string' ? toNetwork((url as URL).href) : url);
     return nativeOpen.apply(this, args);
   } as typeof XMLHttpRequest.prototype.open;
 }

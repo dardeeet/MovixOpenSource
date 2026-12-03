@@ -1,5 +1,5 @@
 // Appli webOS (.ipk) : réécrit les chemins absolus avant tout autre module.
-import { IS_WEBOS_IPK } from './platform/webosIpk'
+import { IS_WEBOS_IPK, webosRelayReady } from './platform/webosIpk'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HelmetProvider } from 'react-helmet-async'
@@ -304,10 +304,19 @@ const mountApp = () => {
 
 // Les scripts injectés peuvent démarrer avant la fin de l'analyse du HTML.
 // Attendre évite aussi de créer un second #root avant celui d'index.html.
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', mountApp, { once: true });
+const startApp = () => {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountApp, { once: true });
+  } else {
+    mountApp();
+  }
+};
+// Appli webOS : attendre de savoir si le service local répond, pour que les
+// premières requêtes vers la Main API passent déjà par lui (src/platform/webosIpk.ts).
+if (IS_WEBOS_IPK) {
+  void webosRelayReady.then(startApp, startApp);
 } else {
-  mountApp();
+  startApp();
 }
 
 // Enregistrer le service worker et re-souscrire au push si la permission est déjà accordée

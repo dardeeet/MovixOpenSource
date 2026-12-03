@@ -9652,6 +9652,7 @@
       "allFailed": "No source could start.",
       "loadingSource": "Loading source {{name}}…",
       "searching": "Looking for sources…",
+      "relayDown": "The app service is not responding, so Movix sources are unreachable. Restart the app (in the simulator, start the service with the Service button).",
       "backHint": "Press Back to return, or open Sources."
     },
     "movie": "Movie",

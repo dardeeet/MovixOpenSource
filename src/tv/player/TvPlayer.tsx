@@ -5,6 +5,7 @@ import { AudioLines, ChevronRight, Layers, Pause, Play, RotateCcw, RotateCw } fr
 import type HlsType from 'hls.js';
 import { fetchTmdb } from '@/components/profile/storage';
 import { getTmdbId } from '@/utils/idEncoder';
+import { isWebosRelayUp } from '@/platform/webosIpk';
 import { loadHlsModule } from '@/utils/loadHlsModule';
 import { readLocalStorage, writeLocalStorage } from '@/utils/browserStorage';
 import { watchPath, type MediaType } from '../data';
@@ -399,7 +400,7 @@ const TvPlayer: React.FC<{ type: MediaType }> = ({ type }) => {
   const noSource = routesDone && sources.length === 0;
   const status = !started
     ? noSource
-      ? t('tvui.player.noSource')
+      ? t(isWebosRelayUp() ? 'tvui.player.noSource' : 'tvui.player.relayDown')
       : allFailed
         ? t('tvui.player.allFailed')
         : current

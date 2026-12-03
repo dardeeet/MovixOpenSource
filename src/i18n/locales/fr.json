@@ -9664,6 +9664,7 @@
       "allFailed": "Aucune source n'a pu démarrer.",
       "loadingSource": "Chargement de la source {{name}}…",
       "searching": "Recherche des sources…",
+      "relayDown": "Le service de l'appli ne répond pas : les sources Movix sont inaccessibles. Relancez l'appli (dans le simulateur, démarrez le service avec le bouton Service).",
       "backHint": "Retour pour revenir à la fiche, ou ouvrez Sources."
     },
     "movie": "Film",
